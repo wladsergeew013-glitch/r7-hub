@@ -1,0 +1,70 @@
+const { chromium } = require('playwright-core');
+const { pathToFileURL } = require('node:url');
+const assert = require('node:assert/strict');
+const { cartridge, vga } = require('./samples');
+async function check(){
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium-browser'});
+  try {
+    const page=await browser.newPage({viewport:{width:960,height:600}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())});
+    page.setDefaultTimeout(8000);
+    await page.goto(pathToFileURL('dist/arcade/index.html').href);
+    const click=selector=>page.locator(selector).click();
+    const tab=name=>click('[data-tab='+name+']');
+    const attach=(name,buffer)=>page.setInputFiles('#files',{name,buffer,mimeType:'application/octet-stream'});
+    await click('#play');
+    await page.keyboard.down('m');
+    await page.keyboard.down('w');
+    await page.waitForFunction(()=>game.x>2.6);
+    await page.keyboard.up('w');
+    await page.keyboard.up('m');
+    await page.keyboard.press('p');
+    assert.equal(await page.textContent('#title'),'Пауза');
+    assert.equal(await page.evaluate(()=>{
+      const s=Sector.fresh();
+      s.a=Math.atan2(.82,1.98);
+      for(let i=0;i<14;i++)Sector.update(s,new Set(['Space']),.05,()=>{});
+      return s.bots.length;
+    }),6);
+    await tab('nes');
+    await attach('bad.nes',Buffer.alloc(32));
+    await page.waitForFunction(()=>$('error').textContent.includes('iNES'));
+    await attach('COLOR.nes',cartridge());
+    await page.waitForFunction(()=>document.querySelector('#screen canvas')?.getContext('2d').getImageData(80,80,1,1).data[0]>100);
+    await click('#stop');
+    await tab('dos');
+    await attach('DOOM.EXE',Buffer.alloc(4));
+    await page.waitForFunction(()=>$('error').textContent.includes('WAD'));
+    await attach('TEST.COM',vga());
+    await page.waitForFunction(()=>$('status').textContent==='DOSBox');
+    const frame=page.frames().find(f=>f.url().endsWith('dos.html'));
+    const channel=n=>{
+      const c=document.querySelector('#canvas');
+      const copy=document.createElement('canvas').getContext('2d');
+      copy.drawImage(c,0,0,1,1);
+      const pixel=copy.getImageData(0,0,1,1).data;
+      return pixel[n]>100 && pixel[1-n]<80;
+    };
+    await frame.waitForFunction(channel,0);
+    await frame.locator('canvas').click();
+    await page.keyboard.press('Enter',{delay:120});
+    await frame.waitForFunction(channel,1);
+    await click('#stop');
+    await tab('bench');
+    for(const value of ['cpu','gpu']) {
+      if(value==='gpu'&&await page.locator('#backend option').last().isDisabled())continue;
+      await page.selectOption('#backend',value);
+      await click('#test');
+      await page.waitForSelector('#rows td');
+      await click('#test');
+    }
+    await tab('game');
+    await click('#play');
+    await page.waitForFunction(()=>playing);
+    assert.deepEqual(errors,[]);
+    console.log('OK: arena, controls, pause, NES, DOS VGA + keyboard, benchmarks, offline');
+  } finally {await browser.close()}
+}
+check().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,16 @@
+{
+  "name": "r7-arcade",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node tests/browser.js"
+  },
+  "dependencies": {
+    "@rawrs/dosbox": "1.0.6",
+    "jsnes": "3.1.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1"
+  }
+}

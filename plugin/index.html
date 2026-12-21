@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R7 Arcade</title>
+<link rel="stylesheet" href="style.css">
+<script>if (parent !== window) document.write('<script src="../v1/plugins.js"><\/script>')</script>
+</head>
+<body>
+<header>
+  <strong><img width="34" height="34" src="icon@2x.png" alt="">R7<span>ARCADE</span></strong>
+  <nav aria-label="Режим">
+    <button data-tab="game">Сектор 7</button><button data-tab="dos">DOS</button><button data-tab="nes">NES</button>
+    <button data-tab="bench"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 14V9M8 14V5M14 14V1"/></svg>Тест графики</button>
+  </nav>
+  <small id="status"></small>
+</header>
+<main>
+<section id="game">
+  <canvas id="scene" width="640" height="360" tabindex="0" aria-label="Игровая арена"></canvas>
+  <div id="hud" hidden>
+    <b>✚ <span id="health">100</span></b>
+    <b id="score"></b>
+    <button id="pause" aria-label="Пауза">Ⅱ</button>
+  </div>
+  <div class="cover" id="intro">
+    <div class="tag" id="tag">ШУТЕР ОТ ПЕРВОГО ЛИЦА</div>
+    <h1 id="title">СЕКТОР <em>7</em></h1>
+    <p id="mission">Уничтожьте 7 дронов на станции.</p>
+    <button class="primary" id="play">Начать игру</button>
+  </div>
+</section>
+<section id="loader" hidden>
+  <div id="picker">
+    <div class="tag" id="system"></div>
+    <h2 id="loadTitle"></h2>
+    <p id="hint"></p>
+    <input id="files" type="file" hidden>
+    <button class="primary" id="choose"></button>
+    <p class="muted">Файлы остаются на устройстве. Прогресс хранится до выхода из режима.</p>
+    <p id="error" role="alert"></p>
+  </div>
+  <div id="running" hidden>
+    <div id="screen"></div>
+    <button id="stop">■ Завершить</button>
+  </div>
+</section>
+<section id="bench" hidden>
+  <div id="lab">
+    <div class="tag">ДИАГНОСТИКА</div>
+    <h2>Тест графики</h2>
+    <p id="caps"></p>
+    <label>Сцена<select id="backend"><option value="cpu">Сектор 7 · Canvas 2D</option><option value="gpu">Фрактал · WebGL</option></select></label>
+    <label>Цель<select id="target"><option>30</option><option>60</option></select> FPS</label>
+    <button class="primary" id="test">Начать тест</button>
+    <p id="result" aria-live="polite"></p>
+    <table><thead><tr><th>Разрешение</th><th>FPS</th><th>Кадр, p95</th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+  <div id="preview"></div>
+</section>
+</main>
+<footer id="tips"></footer>
+<script src="sector.js"></script>
+<script src="bench.js"></script>
+<script src="jsnes.js"></script>
+<script src="nes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

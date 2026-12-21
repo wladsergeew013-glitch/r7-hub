@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.wad
+*.WAD
+*.nes
+*.NES
+*.exe
+*.EXE
