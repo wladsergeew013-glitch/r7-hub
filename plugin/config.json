@@ -1,20 +1,19 @@
 {
   "name": "R7 Arcade",
   "guid": "asc.{85634251-856F-4930-924B-B5CE82597D01}",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "baseUrl": "",
   "variations": [{
-    "description": "Сектор 7, DOSBox, NES и тест графики",
+    "description": "Doom / DOS, Сектор 7, NES и тест графики",
     "url": "index.html",
     "icons": ["icon.png", "icon@2x.png"],
     "isViewer": true,
     "EditorsSupport": ["word", "cell", "slide"],
     "isVisual": true,
-    "isModal": true,
-    "isInsideMode": false,
+    "isModal": false,
+    "isInsideMode": true,
     "initDataType": "none",
     "initData": "",
-    "size": [960, 640],
     "buttons": []
   }]
 }

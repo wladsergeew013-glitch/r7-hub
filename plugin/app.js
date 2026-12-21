@@ -120,6 +120,14 @@ async function loadFiles(selected) {
       dispose=startNES(screen,data);
       $('status').textContent='JSNES';
     } else {
+      if(files.length===1 && files[0][0].endsWith('.ZIP')) {
+        $('status').textContent='Проверка…';
+        const game=await openShareware(files[0][1]);
+        if(id!==session)return;
+        $('status').textContent='Запуск…';
+        dispose=runDOS(game);
+        return;
+      }
       const names=files.map(([name])=>name);
       if(names.some(n=>!/^[A-Z0-9_-]{1,8}\.[A-Z0-9]{1,3}$/.test(n))||new Set(names).size!==names.length)
         throw Error('Используйте уникальные имена DOS в формате 8.3, например DOOM.EXE и DOOM.WAD. После загрузки щёлкните по игре для управления.');
@@ -156,15 +164,15 @@ function switchTab(tab) {
   } else {
     const dos=tab==='dos';
     $('system').textContent=dos?'DOSBOX  /  WASM':'JSNES  /  8-БИТ';
-    $('loadTitle').textContent=dos?'Игра для DOS':'Картридж NES';
-    $('hint').textContent=dos?'Выберите одновременно DOS-программу и данные игры. Для Doom нужны оригинальные DOOM.EXE и DOOM.WAD. После загрузки щёлкните по игре для управления.':'Выберите свой образ картриджа в формате iNES (.nes). Для запуска игры нажмите Enter.';
-    $('choose').textContent=dos?'Выбрать файлы':'Выбрать ROM';
+    $('loadTitle').textContent=dos?'Doom 1.9':'Картридж NES';
+    $('hint').textContent=dos?'Выберите doom19s.zip без распаковки. Для установленной игры выделите EXE и WAD вместе.':'Выберите свой образ картриджа в формате iNES (.nes). Для запуска игры нажмите Enter.';
+    $('choose').textContent=dos?'Открыть архив или файлы':'Выбрать ROM';
     $('files').multiple=dos;
     $('files').accept=dos?'':'.nes';
   }
 }
 for(const button of document.querySelectorAll('nav button'))button.onclick=()=>switchTab(button.dataset.tab);
-switchTab('game');
+switchTab('dos');
 if(window.Asc && window.Asc.plugin) {
   window.Asc.plugin.init=()=>window.focus();
   window.Asc.plugin.button=()=>window.Asc.plugin.executeCommand('close','');

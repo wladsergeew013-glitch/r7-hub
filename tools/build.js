@@ -9,8 +9,10 @@ const dir = fs.mkdtempSync('dist/build-');
 // Only package plugin sources, never local game data or test fixtures.
 for(const file of [
   'index.html','config.json','style.css','app.js','sector.js','bench.js',
-  'dos.html','nes.js','icon.png','icon@2x.png','NOTICE.txt','DOSBox-GPL-2.txt'
+  'dos.html','shareware.js','nes.js','icon.png','icon@2x.png','NOTICE.txt','DOSBox-GPL-2.txt'
 ]) fs.copyFileSync(path.join('plugin',file),path.join(dir,file));
+fs.copyFileSync('node_modules/@zip.js/zip.js/dist/zip.min.js',dir+'/zip.js');
+fs.copyFileSync('node_modules/@zip.js/zip.js/LICENSE',dir+'/zip-LICENSE.txt');
 const dos = 'node_modules/@rawrs/dosbox/dist/dosbox';
 const nes = 'node_modules/jsnes/';
 fs.copyFileSync(nes+'dist/jsnes.min.js',dir+'/jsnes.js');

@@ -10,3 +10,7 @@ https://github.com/bfirshman/jsnes
 See JSNES-LICENSE.txt.
 
 No commercial game data is included.
+
+zip.js 2.28.0 by Gildas Lormeau, BSD-3-Clause.
+https://github.com/gildas-lormeau/zip.js
+See zip-LICENSE.txt.

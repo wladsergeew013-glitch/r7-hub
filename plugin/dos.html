@@ -7,16 +7,18 @@
 <script src="dosbox.js"></script>
 <script>
 const canvas=document.querySelector('canvas');
+// Keep pointer navigation available for the sheet and the Stop button.
+canvas.requestPointerLock=()=>{};
 function report(type){parent.postMessage({arcade:type},'*')}
 async function launch(event) {
   if(event.source!==parent || !event.data || !event.data.game) return;
   window.removeEventListener('message',launch);
   try {
-    const {files,exe}=event.data.game;
+    const {files,exe,install}=event.data.game;
     if(!/^[A-Z0-9_-]{1,8}\.(EXE|COM)$/.test(exe)) throw Error('Invalid DOS name');
     const box=new dosbox.DOSBox({
       canvas, locateFile:()=>binaryURL,
-      commands:['@echo off','mount c /game','c:',exe],
+      commands:['@echo off','mount c /game','c:',...(install?['DOOMS_19.EXE']:[]),install?'DOOM.EXE -warp 1 1 -skill 3':exe],
       dosboxConf:dosbox.DefaultDOSBoxConf.replace('cycles=10000','cycles=20000'),
       onDone:()=>report('exit')
     });

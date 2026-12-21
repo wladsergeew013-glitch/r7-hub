@@ -69,3 +69,46 @@ body .primary{color:#101714!important}
 #lab th,#lab td{padding-block:4px}
 #lab h2{margin-top:7px}
 #lab #caps{margin:7px 0}
+
+/* Docked editor panels can shrink below the width of the game framebuffer. */
+#screen{bottom:50px}
+#stop{top:auto;bottom:6px;right:50%;transform:translateX(50%);white-space:nowrap}
+#scene{object-fit:contain}
+@media(max-width:620px){
+  header{height:auto;flex-wrap:wrap;padding:0}
+  strong{padding:7px 12px;font-size:16px}
+  strong img{width:26px;height:26px}
+  strong span,small{display:inline}
+  small{order:1;padding-right:12px;font-size:11px}
+  nav{order:2;width:100%;height:39px;gap:0;justify-content:space-evenly}
+  nav button{flex:auto;font-size:12px;padding:8px 3px 5px}
+  nav button svg{display:none}
+  .tag{font-size:10px;letter-spacing:1px}
+  h1{font-size:13vw}
+  h2{font-size:clamp(23px,9vw,42px)}
+  .primary{font-size:14px;padding:13px 15px}
+  #loader,.cover{padding:20px 6%}
+  .cover{background:linear-gradient(0deg,#070a10 10%,#070a1066 70%);justify-content:flex-end}
+  .cover h1{margin-top:7px}
+  #hud{padding:8px;font-size:14px}
+  #hud b,#pause{padding:7px 9px}
+  p{font-size:14px;margin:10px 0 20px}
+  .muted{font-size:12px}
+  footer{display:grid;grid-template-columns:repeat(2,auto);justify-content:space-evenly;gap:6px}
+  footer span{white-space:nowrap}
+  #bench{display:block;padding:16px}
+  #lab{width:100%}
+  #preview{width:100%;margin-bottom:10px}
+  #lab table{font-size:11px}
+  #lab label{margin-right:3px}
+  select{font-size:12px}
+}
+@media(max-width:330px){
+  nav button{font-size:11px;padding-inline:1px}
+  nav button span{font-size:0}
+  nav button span:after{font-size:11px;content:"Тест"}
+  footer{font-size:10px}
+  kbd{padding:2px 3px}
+  small{min-width:0}
+  .primary{padding:12px 9px;font-size:13px}
+}
