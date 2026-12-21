@@ -7,3 +7,9 @@ dist/
 *.exe
 *.EXE
 games/
+*.plugin
+*.zip
+*.com
+*.COM
+.env
+.env.*

@@ -13,5 +13,11 @@
   },
   "devDependencies": {
     "playwright-core": "1.62.1"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "wladsergeew013-glitch",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wladsergeew013-glitch/r7-arcade.git"
   }
 }

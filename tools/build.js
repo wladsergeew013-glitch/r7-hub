@@ -6,6 +6,7 @@ process.chdir(root);
 const out = 'dist/arcade';
 fs.mkdirSync('dist', {recursive:true});
 const dir = fs.mkdtempSync('dist/build-');
+fs.copyFileSync('LICENSE',path.join(dir,'LICENSE'));
 // Only package plugin sources, never local game data or test fixtures.
 for(const file of [
   'index.html','config.json','style.css','app.js','sector.js','bench.js',
