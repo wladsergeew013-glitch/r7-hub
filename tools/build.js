@@ -17,4 +17,6 @@ fs.rmSync(archive,{force:true});
 execFileSync('zip',['-q','-X','-r',archive,'.'], {cwd:dir,stdio:'inherit'});
 fs.rmSync('dist/hub',{force:true,recursive:true});
 fs.renameSync(dir,'dist/hub');
-console.log(archive);
+const installer = path.resolve('plugin', path.basename(archive));
+fs.copyFileSync(archive, installer);
+console.log(installer);
