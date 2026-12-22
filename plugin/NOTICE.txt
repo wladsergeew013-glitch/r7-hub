@@ -1,20 +1,5 @@
-R7 Hub — original project materials
-Copyright © 2026 wladsergeew013-glitch. See LICENSE for terms and exceptions.
+R7 Hub © 2026 wladsergeew013-glitch. See LICENSE.
 https://github.com/wladsergeew013-glitch/r7-hub
-
-Third-party components retain their own licenses. Game files are not included.
-License filenames below refer to the assembled plugin.
-
-DOSBox SVN (The DOSBox Team, GNU GPL v2), compiled for WebAssembly
-by wilkie, @rawrs/dosbox 1.0.6 (bridge MIT).
-https://gitlab.com/rawrs/dosbox.js
-https://www.npmjs.com/package/@rawrs/dosbox/v/1.0.6
-The build wraps the published CommonJS module and embeds its original WASM as a data URL.
-See DOSBox-GPL-2.txt.
-
-JSNES 3.1.0 by Ben Firshman and contributors, Apache-2.0.
-https://github.com/bfirshman/jsnes
-See JSNES-LICENSE.txt.
 
 zip.js 2.28.0 by Gildas Lormeau, BSD-3-Clause.
 https://github.com/gildas-lormeau/zip.js

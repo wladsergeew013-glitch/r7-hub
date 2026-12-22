@@ -1,108 +1,109 @@
-const { chromium } = require('playwright-core');
-const { pathToFileURL } = require('node:url');
-const assert = require('node:assert/strict');
-const { cartridge, vga } = require('./samples');
-async function check(){
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+const {pathToFileURL}=require('node:url');
+const {ZipWriter,Uint8ArrayWriter,TextReader}=require('@zip.js/zip.js');
+
+async function fixture(id,version='1.0.0',access='isolated') {
+  const zip=new ZipWriter(new Uint8ArrayWriter(),{useWebWorkers:false});
+  const guid='asc.{12345678-0000-0000-0000-00000000000'+(id==='demo'?1:2)+'}';
+  await zip.add('config.json',new TextReader(JSON.stringify({name:id,guid,version,variations:[{url:'index.html'}]})));
+  await zip.add('hub.json',new TextReader(JSON.stringify({id,api:1,description:'Test module',access})));
+  await zip.add('index.html',new TextReader('<!doctype html><button onclick="this.textContent=42">hello</button>'));
+  return {name:id+'.plugin',buffer:Buffer.from(await zip.close()),mimeType:'application/zip'};
+}
+async function run(){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium-browser'});
   try {
-    const page=await browser.newPage({viewport:{width:960,height:600}});
+    const page=await browser.newPage({viewport:{width:259,height:515}});
+    page.setDefaultTimeout(7500);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())});
-    page.setDefaultTimeout(8000);
     await page.goto(pathToFileURL('dist/hub/index.html').href);
     const click=selector=>page.locator(selector).click();
-    const tab=name=>click('[data-tab='+name+']');
-    const attach=(name,buffer)=>page.setInputFiles('#files',{name,buffer,mimeType:'application/octet-stream'});
-    const config=require('../dist/hub/config.json').variations[0];
-    assert.equal(config.isInsideMode,true);
-    assert.equal(config.isModal,false);
-    await page.setViewportSize({width:259,height:520});
-    assert.equal(require('../dist/hub/config.json').name,'R7 Hub');
-    assert.equal(await page.locator('#layout').isVisible(),false);
-    await click('[data-tool=arcade]');
-    await page.waitForSelector('[data-tab=dos][aria-pressed=true]');
-    assert.equal(await page.evaluate(()=>document.querySelector('nav').scrollWidth<=innerWidth),true);
-    await attach('doom19s.zip',Buffer.alloc(64));
-    await page.waitForFunction(()=>$('error').textContent.includes('doom19s.zip'));
-    const archive='games/doom19s.zip';
-    if(require('node:fs').existsSync(archive)){
-      await page.setInputFiles('#files',archive);
-      await page.waitForFunction(()=>$('status').textContent==='DOSBox');
-      const dos=page.frames().find(frame=>frame.url().endsWith('dos.html'));
-      // The DOS installer starts in text mode. The game switches to 320x200 VGA.
-      await dos.waitForFunction(()=>{
-        const screen=document.querySelector('canvas');
-        if(screen.width/screen.height!==1.6)return false;
-        const copy=document.createElement('canvas').getContext('2d');
-        copy.drawImage(screen,0,0,40,25);
-        const pixels=copy.getImageData(0,0,40,25).data;
-        return new Set(new Uint32Array(pixels.buffer)).size>80;
-      },null,{timeout:60000,polling:500});
-      await dos.locator('canvas').click();
-      await page.keyboard.press('ArrowUp',{delay:200});
-      assert.equal(await dos.evaluate(()=>!!document.pointerLockElement),false);
-      await click('#stop');
-      await page.waitForSelector('#picker');
-      console.log('OK: Doom Shareware starts from the original ZIP');
+    const card=id=>page.locator('[data-id="'+id+'"]');
+    const attach=file=>page.setInputFiles('#file',file);
+    async function install(file){
+      await attach(file);
+      await click('#confirm');
+      await page.waitForFunction(()=>!pending);
     }
-    await page.setViewportSize({width:960,height:600});
-    await tab('game');
-    await click('#play');
-    await page.keyboard.down('m');
-    await page.keyboard.down('w');
-    await page.waitForFunction(()=>game.x>2.6);
-    await page.keyboard.up('w');
-    await page.keyboard.up('m');
-    await page.keyboard.press('p');
-    assert.equal(await page.textContent('#title'),'Пауза');
-    assert.equal(await page.evaluate(()=>{
-      const s=Sector.fresh();
-      s.a=Math.atan2(.82,1.98);
-      for(let i=0;i<14;i++)Sector.update(s,new Set(['Space']),.05,()=>{});
-      return s.bots.length;
-    }),6);
-    await tab('nes');
-    await attach('bad.nes',Buffer.alloc(32));
-    await page.waitForFunction(()=>$('error').textContent.includes('iNES'));
-    await attach('COLOR.nes',cartridge());
-    await page.waitForFunction(()=>document.querySelector('#screen canvas')?.getContext('2d').getImageData(80,80,1,1).data[0]>100);
-    await click('#stop');
-    await tab('dos');
-    await attach('DOOM.EXE',Buffer.alloc(4));
-    await page.waitForFunction(()=>$('error').textContent.includes('WAD'));
-    await attach('TEST.COM',vga());
-    await page.waitForFunction(()=>$('status').textContent==='DOSBox');
-    const frame=page.frames().find(f=>f.url().endsWith('dos.html'));
-    const channel=n=>{
-      const c=document.querySelector('#canvas');
-      const copy=document.createElement('canvas').getContext('2d');
-      copy.drawImage(c,0,0,1,1);
-      const pixel=copy.getImageData(0,0,1,1).data;
-      return pixel[n]>100 && pixel[1-n]<80;
-    };
-    await frame.waitForFunction(channel,0);
-    await frame.locator('canvas').click();
-    await page.keyboard.press('Enter',{delay:120});
-    await frame.waitForFunction(channel,1);
-    await click('#stop');
-    await click('#home');
-    await click('[data-tool=bench]');
-    for(const value of ['cpu','gpu']) {
-      if(value==='gpu'&&await page.locator('#backend option').last().isDisabled())continue;
-      await page.selectOption('#backend',value);
-      await click('#test');
-      await page.waitForSelector('#rows td');
-      await click('#test');
+    const status=text=>page.locator('#status').filter({hasText:text}).waitFor();
+    await page.waitForSelector('#empty');
+    await attach({name:'bad.plugin',buffer:Buffer.from('bad'),mimeType:'application/zip'});
+    await status('Не удалось');
+    const one=await fixture('demo');
+    await attach(one);
+    await click('#cancel');
+    assert.equal(await page.locator('.card').count(),0);
+    await install(one);
+    await install(await fixture('extra'));
+    await attach(one);
+    await status('Уже установлена');
+    await click('#manage');
+    const act=(id,name)=>card(id).getByRole('button',{name,exact:true}).click();
+    await act('extra','Выше');
+    await page.waitForSelector('#list article:first-child[data-id=extra]');
+    await act('demo','Отключить');
+    await card('demo').getByText('Включить').waitFor();
+    await page.reload();
+    await page.waitForSelector('[data-id=demo] .open:disabled');
+    assert.equal(await page.locator('#list article').first().getAttribute('data-id'),'extra');
+    await click('#manage');
+    await act('demo','Включить');
+    await card('demo').getByText('Отключить').waitFor();
+    await act('demo','Обновить');
+    await attach(await fixture('extra','2.0.0'));
+    await status('Выбран другой');
+    await act('demo','Обновить');
+    await install(await fixture('demo','1.1.0'));
+    await card('demo').getByText('v1.1.0').waitFor();
+    await click('#manage');
+    await card('demo').locator('.open').click();
+    const child=page.frameLocator('iframe');
+    await child.locator('button').click();
+    assert.equal(await child.locator('button').evaluate(()=>{
+      try {return !!parent.document} catch {return false}
+    }),false);
+    await click('#back');
+    await card('extra').locator('.open').click();
+    await click('#cancel');
+    await card('demo').locator('.open').click();
+    await child.getByText('42').waitFor();
+    await click('#back');
+    await click('#manage');
+    await act('demo','Удалить');
+    await click('#cancel');
+    await act('demo','Удалить');
+    await click('#confirm');
+    await card('demo').waitFor({state:'detached'});
+    await page.reload();
+    await card('extra').waitFor();
+    assert.equal(await card('demo').count(),0);
+    console.log('OK: import, validation, version, order, disable, persistence, isolation, resume and removal');
+    for (const file of process.argv.slice(2)) {
+      await install(file);
+      const id=require('node:path').basename(file,'.plugin');
+      await card(id).locator('.open').click();
+      if(id==='r7-arcade'){
+        await child.locator('[data-tab=game]').click();
+        await child.locator('#play').click();
+        await child.locator('#hud').waitFor();
+        await click('#back');
+        await card(id).locator('.open').click();
+        await child.getByText('Продолжить',{exact:true}).first().waitFor();
+      } else if(id==='r7-graphics'){
+        await child.locator('#test').click();
+        await child.locator('#rows td').first().waitFor();
+      } else await child.locator('body').waitFor();
+      await click('#close');
+      await click('#confirm');
+      await page.waitForSelector('#catalog');
+      console.log('OK: '+id);
     }
-    await click('#home');
-    await click('[data-tool=arcade]');
-    await tab('game');
-    await click('#play');
-    await page.waitForFunction(()=>playing);
     assert.deepEqual(errors,[]);
-    console.log('OK: arena, controls, pause, NES, DOS VGA + keyboard, benchmarks, offline');
-    await require('./sheet')(browser);
+    await require('./desktop')(browser,fixture,process.argv.slice(2).find(name=>name.endsWith('r7-arcade.plugin')));
   } finally {await browser.close()}
 }
-check().catch(e=>{console.error(e);process.exitCode=1});
+run().catch(e=>{console.error(e);process.exitCode=1});

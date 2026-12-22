@@ -13,3 +13,6 @@ games/
 *.COM
 .env
 .env.*
+
+# Local checkouts of separately released plugins
+/plugins/

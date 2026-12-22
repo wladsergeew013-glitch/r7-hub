@@ -5,100 +5,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>R7 Hub</title>
 <link rel="stylesheet" href="style.css">
-<script>if (parent !== window) document.write('<script src="../v1/plugins.js"><\/script>')</script>
+<script>if(parent!==window) document.write('<script src="../v1/plugins.js"><\/script>')</script>
 </head>
 <body>
-<div id="layout" hidden role="group" aria-label="Расположение">
-  <button id="showOnSheet" data-layout-mode="sheet">На лист</button>
-  <button id="float" data-layout-mode="window">Окно</button>
-  <button id="panel" data-layout-mode="panel">Панель</button>
-  <button id="fold" hidden>Свернуть</button>
-</div>
-<header id="arcadeHeader" hidden>
-  <button id="home" aria-label="Меню R7 Hub" title="Меню R7 Hub"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg>Меню</button>
-  <strong><img width="34" height="34" src="icon@2x.png" alt="">R7<span>ARCADE</span></strong>
-  <nav aria-label="Режим">
-    <button data-tab="dos">Doom / DOS</button><button data-tab="game">Сектор 7</button><button data-tab="nes">NES</button>
-  </nav>
-  <small id="status"></small>
-</header>
-<main>
-<section id="hub">
-  <div class="catalog">
-    <strong><img width="34" height="34" src="icon@2x.png" alt="">R7 <span>HUB</span></strong>
-    <h2>Инструменты</h2>
-    <div id="tools"></div>
-    <p id="busy" hidden>Чтобы сменить инструмент, завершите игру в R7 Arcade.</p>
+<main id="catalog">
+  <header>
+    <strong><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="1" width="10" height="10" rx="2"/><rect x="13" y="1" width="10" height="10" rx="2"/><rect x="1" y="13" width="10" height="10" rx="2"/><path d="M17 13h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></svg>R7 <em>HUB</em></strong>
+    <div class="row"><button id="float" hidden>Окно</button><button id="foldHub" hidden>Свернуть</button></div>
+  </header>
+  <div id="body">
+    <button id="add" class="primary" disabled>＋ Установить из файла</button>
+    <input id="file" type="file" accept=".plugin" hidden>
+    <p id="status" role="status" hidden></p>
+    <div class="row"><h1 id="heading">Мои плагины</h1><button id="manage" hidden>Управление</button></div>
+    <div id="list"></div>
+    <article id="empty" hidden><b>Добавьте первый плагин</b><p>Выберите совместимый файл .plugin на компьютере. После установки он появится здесь.</p></article>
+    <p id="note">Установленные пакеты хранятся локально в профиле редактора.</p>
   </div>
-</section>
-<section id="game" hidden>
-  <canvas id="scene" width="640" height="360" tabindex="0" aria-label="Игровая арена"></canvas>
-  <div id="hud" hidden>
-    <b>✚ <span id="health">100</span></b>
-    <b id="score"></b>
-    <button id="pause" aria-label="Пауза">Ⅱ</button>
-  </div>
-  <div class="cover" id="intro">
-    <div class="tag" id="tag">ШУТЕР ОТ ПЕРВОГО ЛИЦА</div>
-    <h1 id="title">СЕКТОР <em>7</em></h1>
-    <p id="mission">Уничтожьте 7 дронов на станции.</p>
-    <button class="primary" id="play">Начать игру</button>
-  </div>
-</section>
-<section id="loader" hidden>
-  <div id="picker">
-    <div class="tag" id="system"></div>
-    <h2 id="loadTitle"></h2>
-    <p id="hint"></p>
-    <input id="files" type="file" hidden>
-    <button class="primary" id="choose"></button>
-    <p class="muted">Файлы остаются на устройстве. Прогресс хранится до выхода из режима.</p>
-    <p id="error" role="alert"></p>
-  </div>
-  <div id="running" hidden>
-    <div id="screen"></div>
-    <button id="stop">■ Завершить</button>
-  </div>
-</section>
-<section id="bench" hidden>
-  <div id="lab">
-    <div class="tag">ДИАГНОСТИКА</div>
-    <h2>Тест графики</h2>
-    <p id="caps"></p>
-    <label>Сцена<select id="backend"><option value="cpu">Сектор 7 · Canvas 2D</option><option value="gpu">Фрактал · WebGL</option></select></label>
-    <label>Цель<select id="target"><option>30</option><option>60</option></select> FPS</label>
-    <button class="primary" id="test">Начать тест</button>
-    <p id="result" aria-live="polite"></p>
-    <table><thead><tr><th>Разрешение</th><th>FPS</th><th>Кадр, p95</th></tr></thead><tbody id="rows"></tbody></table>
-  </div>
-  <div id="preview"></div>
-</section>
-<aside id="dock" hidden>
-  <div class="tag">ЭКРАН НА ЛИСТЕ</div>
-  <h2 id="dockTitle"></h2>
-  <div class="anchor">Верхний левый угол <b id="address"></b></div>
-  <div id="sizes" role="group" aria-label="Ширина экрана при масштабе 100%">
-    <button data-width="320" aria-pressed="false">320</button>
-    <button data-width="480" aria-pressed="false">480</button>
-    <button data-width="640" aria-pressed="true">640</button>
-  </div>
-  <p>Выделите ячейку и нажмите «Переместить». Щелчок по экрану возвращает управление игре.</p>
-  <button id="move" class="primary">Переместить</button>
-  <button id="end"></button>
-</aside>
 </main>
-<div id="sheetWarning" hidden>Экран листа недоступен. Игра остаётся в панели.</div>
-<footer id="tips"></footer>
-<script src="sector.js"></script>
-<script src="bench.js"></script>
-<script src="jsnes.js"></script>
-<script src="nes.js"></script>
+<section id="workspace" hidden>
+  <header id="bar"><button id="back">‹ Меню</button><b id="activeTitle"></b><button id="foldApp" hidden>Свернуть</button><button id="close" title="Закрыть плагин" aria-label="Закрыть плагин">×</button></header>
+  <div id="stage"></div>
+</section>
+<button id="restore" hidden><b>R7 HUB</b><span>Развернуть ↑</span></button>
+<div id="shade" hidden>
+  <article role="dialog" aria-modal="true" aria-labelledby="question">
+    <h2 id="question"></h2>
+    <p id="details"></p>
+    <p id="warning"></p>
+    <div class="row"><button id="cancel">Отмена</button><button id="confirm" class="primary"></button></div>
+  </article>
+</div>
 <script src="zip.js"></script>
-<script src="shareware.js"></script>
-<script src="sheet.js"></script>
+<script src="packages.js"></script>
 <script src="layout.js"></script>
 <script src="hub.js"></script>
-<script src="app.js"></script>
-<script src="catalog.js"></script>
-</body>
-</html>
+</body></html>

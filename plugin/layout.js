@@ -1,6 +1,6 @@
 'use strict';
 
-// Keep the original iframe mounted. Reparenting it would reload DOSBox.
+// Keep the original iframe mounted when switching between panel and window.
 // Only apply these layout overrides to the desktop editor's active plugin.
 function desktopPanel(owner) {
   try {
@@ -104,58 +104,4 @@ function desktopPanel(owner) {
     owner.addEventListener('unload',cleanup);
     return {apply};
   } catch {return null}
-}
-
-function createLayout(owner, sheet) {
-  const panel = desktopPanel(owner);
-  let canProject = false;
-  const buttons = [...document.querySelectorAll('[data-layout-mode]')];
-  const preference = 'r7-hub.display';
-  let mode = 'panel';
-  let folded = false;
-  function refresh() {
-    $('layout').hidden = !panel && !canProject;
-    $('float').hidden = !panel;
-    $('showOnSheet').hidden = !canProject;
-    $('fold').hidden = !panel || !sheet.attached() || !$('hub').hidden;
-    $('fold').textContent = folded ? 'Развернуть' : 'Свернуть';
-    document.body.classList.toggle('folded',folded);
-    document.body.classList.toggle('floating',mode==='window');
-    const stopParent = mode==='window' ? $('layout') : $('running');
-    if ($('stop').parentElement!==stopParent) stopParent.append($('stop'));
-    $('stop').hidden = !$('hub').hidden || $('running').hidden || sheet.attached();
-    for (const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.layoutMode===mode));
-  }
-  function apply(next, collapse=false) {
-    if (next==='window' && !panel || next==='sheet' && !canProject) return;
-    folded = collapse;
-    mode = next;
-    panel?.apply(folded ? 'folded' : mode);
-    sheet.setEnabled(mode==='sheet');
-    refresh();
-    try {owner.localStorage.setItem(preference,mode)} catch {}
-  }
-  for (const b of buttons) b.onclick = () => apply(b.dataset.layoutMode);
-  $('fold').onclick = () => apply('sheet',!folded);
-  sheet.onChange = () => {
-    if (folded && !sheet.attached()) {
-      folded = false;
-      panel.apply('sheet');
-    }
-    refresh();
-  };
-  // R7 supplies editorType asynchronously in Asc.plugin.init.
-  function initialize() {
-    canProject = !!spreadsheetHost(owner);
-    let saved;
-    try {saved = owner.localStorage.getItem(preference)} catch {}
-    const button = buttons.find(b=>b.dataset.layoutMode===saved);
-    mode = canProject ? 'sheet' : 'panel';
-    if (button && (saved!=='window' || panel) && (saved!=='sheet' || canProject)) mode = saved;
-    sheet.setEnabled(mode==='sheet');
-    panel?.apply(mode);
-    refresh();
-  }
-  initialize();
-  return {initialize,refresh};
 }
