@@ -127,6 +127,10 @@ function render() {
         if (await allowChange(id)) await commit(items.map(t=>t.id===id?{...t,enabled:!enabled}:t),id);
       });
       action('Обновить',()=>choose(id));
+      if (location.protocol==='file:') {
+        action(item.autoUpdate===false?'Включить автообновление':'Отключить автообновление',
+          ()=>commit(items.map(t=>t.id===id?{...t,autoUpdate:t.autoUpdate===false}:t)));
+      }
       action('Удалить',async()=>{
         if (await ask('Удалить '+name+'?','Пакет будет удалён из Hub. Исходный файл останется на диске.','Удалить',
           active?.id===id?'Текущая сессия завершится.':'')) await commit(items.filter(t=>t.id!==id),id);
@@ -166,10 +170,7 @@ async function install(file) {
   requireValue(!updateId || (old && updateId===id),'Выбран другой плагин. Проверьте файл.');
   requireValue(!items.some(t=>t.guid===guid && t.id!==id) && (!old || old.guid===guid),'Конфликт идентификаторов плагинов.');
   if (old) {
-    const next=version.split('.').map(Number);
-    const prev=old.version.split('.').map(Number);
-    const change=next.findIndex((v,i)=>v!==prev[i]);
-    requireValue(change>=0 && next[change]>prev[change],'Уже установлена эта или более новая версия.');
+    requireValue(newerVersion(version,old.version),'Уже установлена эта или более новая версия.');
   }
   const action=old?'Обновить':'Установить';
   const warning=access==='editor'?'Полный доступ к редактору и документу. Устанавливайте только пакеты из доверенного источника.':
@@ -177,9 +178,40 @@ async function install(file) {
   const info=name+' · '+(old?old.version+' → ':'')+version+'\n'+description+'\n'+id;
   if (!await ask(action+' плагин?',info,action,warning)) return;
   if (!await allowChange(id)) return;
-  const item={...meta,enabled:old?.enabled??true,bytes};
+  const item={...meta,enabled:old?.enabled??true,autoUpdate:old?.autoUpdate??true,bytes};
   await commit(old?items.map(t=>t.id===id?item:t):[...items,item],id);
   report(name+(old?' обновлён':' установлен')+' · '+version);
+}
+
+// Apply only upgrades of previously installed packages, without changing user
+// preferences or restarting an open tool. A missing source leaves the cache usable.
+async function updateInstalled(onlyId) {
+  if (location.protocol!=='file:') return;
+  const items=state.items.slice(), updated=[], messages=[];
+  for (const [i,item] of items.entries()) {
+    if ((onlyId && item.id!==onlyId) || item.autoUpdate===false || active?.id===item.id) continue;
+    try {
+      const bytes=await readLocalUpdate(item.id);
+      if (!bytes) continue;
+      const next=await readPackage(bytes,item.version);
+      if (!next) continue;
+      const {meta}=next;
+      requireValue(meta.id===item.id && meta.guid===item.guid);
+      if (meta.access!==item.access) {
+        messages.push(item.name+' запрашивает изменение доступа. Обновите вручную через «Управление».');
+        continue;
+      }
+      items[i]={...item,...meta,bytes};
+      updated.push(meta.name+' '+meta.version);
+    } catch {
+      messages.push('Не удалось проверить обновление «'+item.name+'». Сохранена текущая версия.');
+    }
+  }
+  if (updated.length) {
+    await commit(items);
+    messages.unshift('Обновлено · '+updated.join(', '));
+  }
+  if (messages.length) report(messages.join(' '));
 }
 
 function hook(method) {
@@ -208,6 +240,15 @@ async function launch(item) {
   if (!item.enabled) return;
   const resume=active?.id===item.id;
   if (!resume) {
+    // Another editor may have updated the catalog since this window opened.
+    const latest=await library.read();
+    if (latest.revision!==state.revision) {
+      state=latest;
+      render();
+    }
+    await updateInstalled(item.id);
+    item=state.items.find(t=>t.id===item.id && t.guid===item.guid);
+    if (!item?.enabled) return;
     const {html,meta}=await readPackage(item.bytes);
     requireValue(meta.id===item.id && meta.guid===item.guid && meta.access===item.access && meta.version===item.version);
     if (active) {
@@ -259,5 +300,6 @@ resize();
 task(async()=>{
   try {library=await openLibrary();state=await library.read()}
   catch {throw Error('Не удалось открыть хранилище IndexedDB в профиле редактора.')}
+  await updateInstalled();
   render();
 });

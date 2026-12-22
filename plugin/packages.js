@@ -5,8 +5,39 @@ function requireValue(test, message='Некорректный пакет R7 Hub.
   if (!test) throw new Error(message);
 }
 
+function newerVersion(version,current) {
+  const next=version.split('.').map(Number);
+  const prev=current.split('.').map(Number);
+  const change=next.findIndex((v,i)=>v!==prev[i]);
+  return change>=0 && next[change]>prev[change];
+}
+
+// Only the local, user-provisioned updates directory is a trusted update source.
+// URLs inside packages never participate in resolving updates.
+function readLocalUpdate(id) {
+  const base=new URL(location.href);
+  if(base.protocol!=='file:' || base.host || !/^[a-z][a-z0-9-]{1,63}$/.test(id)) return null;
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    const url=new URL('updates/'+id+'.plugin',base);
+    xhr.open('GET',url.href);
+    xhr.responseType='arraybuffer';
+    xhr.timeout=3000;
+    xhr.onprogress=e=>{
+      if(e.total>16*MiB || e.loaded>16*MiB) {
+        reject(Error('Пакет больше 16 МБ.'));
+        xhr.abort();
+      }
+    };
+    xhr.onload=()=>resolve(xhr.response && (xhr.status===0 || xhr.status===200)?
+      new Uint8Array(xhr.response):null);
+    xhr.onerror=xhr.ontimeout=()=>resolve(null);
+    xhr.send();
+  });
+}
+
 // Read only known entries into bounded memory. Never unpack to the filesystem.
-async function readPackage(bytes) {
+async function readPackage(bytes,currentVersion) {
   requireValue(bytes.byteLength>0 && bytes.byteLength<=16*MiB, 'Выберите файл .plugin до 16 МБ.');
   const reader = new zip.ZipReader(new zip.Uint8ArrayReader(bytes),{useWebWorkers:false,checkSignature:true});
   try {
@@ -39,6 +70,8 @@ async function readPackage(bytes) {
       requireValue(typeof field==='string' && field.trim() && field.length<=100 && !/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(field));
     }
     requireValue(variations?.[0]?.url==='index.html');
+    // Avoid inflating a large HTML payload for an unchanged or older version.
+    if (currentVersion && !newerVersion(version,currentVersion)) return null;
     const html = await read('index.html',24*MiB);
     requireValue(/<!doctype html>/i.test(html));
     return {html, meta:{id,name,guid:guid.toUpperCase(),version,access,description,ownLayout:access==='editor' && layout!=='host'}};

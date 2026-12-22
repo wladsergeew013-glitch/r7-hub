@@ -102,6 +102,7 @@ async function run(){
       console.log('OK: '+id);
     }
     assert.deepEqual(errors,[]);
+    await require('./updates')(browser,fixture);
     await require('./desktop')(browser,fixture,process.argv.slice(2).find(name=>name.endsWith('r7-arcade.plugin')));
   } finally {await browser.close()}
 }
