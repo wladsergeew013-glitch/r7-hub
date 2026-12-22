@@ -3,9 +3,11 @@ const $=id=>document.getElementById(id);
 const keys=new Set(), canvas=$('scene'), draw=Sector.renderer(canvas,640,360);
 let mode,lab,game=Sector.fresh(),playing=false,previous,raf,context,dispose,session=0;
 const sheet=createSheetScreen(window,{
-  dock:$('dock'),address:$('address'),show:$('showOnSheet'),warning:$('sheetWarning'),
-  move:$('move'),panel:$('panel'),end:$('end'),sizes:document.querySelectorAll('#sizes button')
+  dock:$('dock'),address:$('address'),warning:$('sheetWarning'),
+  move:$('move'),end:$('end'),sizes:document.querySelectorAll('#sizes button')
 });
+const layout=createLayout(window,sheet);
+let hub;
 function project(screen,actions) {
   $('dockTitle').textContent={dos:'DOSBox',nes:'NES',game:'Сектор 7'}[mode];
   sheet.start(screen,actions);
@@ -45,6 +47,7 @@ function pause(outcome='Пауза') {
   $('title').textContent=outcome;
   $('tag').textContent='СЕКТОР 7';
   $('mission').textContent='Уничтожено дронов — '+(7-game.bots.length)+' из 7';
+  hub?.refresh();
   $('play').textContent=outcome==='Пауза'?'Продолжить':'Сыграть снова';
   $('status').textContent='640×360';
 }
@@ -110,7 +113,7 @@ $('pause').onclick=()=>pause();
 window.addEventListener('blur',()=>pause());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('keydown',e=>{
-  if(mode!=='game')return;
+  if(mode!=='game' || !$('hub').hidden)return;
   if(e.code==='KeyP' && !e.repeat){playing?pause():start();return}
   if(!playing || !['KeyW','KeyS','KeyA','KeyD','KeyM','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))return;
   e.preventDefault();keys.add(e.code);
@@ -130,6 +133,8 @@ function stopEmulator(error='') {
   $('files').value='';
   $('error').textContent=error;
   $('status').textContent='Локально';
+  layout.refresh();
+  hub?.refresh();
 }
 function runDOS(game) {
   const frame=document.createElement('iframe');
@@ -163,6 +168,7 @@ async function loadFiles(selected) {
     const files=await Promise.all(selected.map(async f=>[f.name.toUpperCase(),new Uint8Array(await f.arrayBuffer())]));
     if(id!==session)return;
     $('running').hidden=false;$('picker').hidden=true;
+    layout.refresh();hub?.refresh();
     if(mode==='nes'){
       const [name,data]=files[0];
       if(!name.endsWith('.NES')||data.length<16||data[0]!==78||data[1]!==69||data[2]!==83||data[3]!==26)
@@ -201,8 +207,9 @@ $('stop').onclick=()=>stopEmulator();
 function switchTab(tab) {
   if(mode===tab)return;
   pause();stopEmulator();
-  if(lab)lab.leave();
   mode=tab;
+  document.querySelector('nav').hidden=tab==='bench';
+  document.querySelector('#arcadeHeader strong').hidden=tab==='bench';
   for(const button of document.querySelectorAll('nav button'))
     button.setAttribute('aria-pressed',String(button.dataset.tab===tab));
   $('game').hidden=tab!=='game';
@@ -226,8 +233,3 @@ function switchTab(tab) {
   }
 }
 for(const button of document.querySelectorAll('nav button'))button.onclick=()=>switchTab(button.dataset.tab);
-switchTab('dos');
-if(window.Asc && window.Asc.plugin) {
-  window.Asc.plugin.init=()=>window.focus();
-  window.Asc.plugin.button=()=>window.Asc.plugin.executeCommand('close','');
-}

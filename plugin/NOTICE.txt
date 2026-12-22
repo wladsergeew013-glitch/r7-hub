@@ -1,6 +1,6 @@
-R7 Arcade — original project materials
+R7 Hub — original project materials
 Copyright © 2026 wladsergeew013-glitch. See LICENSE for terms and exceptions.
-https://github.com/wladsergeew013-glitch/r7-arcade
+https://github.com/wladsergeew013-glitch/r7-hub
 
 Third-party components retain their own licenses. Game files are not included.
 License filenames below refer to the assembled plugin.

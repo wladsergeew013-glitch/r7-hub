@@ -3,21 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R7 Arcade</title>
+<title>R7 Hub</title>
 <link rel="stylesheet" href="style.css">
 <script>if (parent !== window) document.write('<script src="../v1/plugins.js"><\/script>')</script>
 </head>
 <body>
-<header>
+<div id="layout" hidden role="group" aria-label="Расположение">
+  <button id="showOnSheet" data-layout-mode="sheet">На лист</button>
+  <button id="float" data-layout-mode="window">Окно</button>
+  <button id="panel" data-layout-mode="panel">Панель</button>
+  <button id="fold" hidden>Свернуть</button>
+</div>
+<header id="arcadeHeader" hidden>
+  <button id="home" aria-label="Меню R7 Hub" title="Меню R7 Hub"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg>Меню</button>
   <strong><img width="34" height="34" src="icon@2x.png" alt="">R7<span>ARCADE</span></strong>
   <nav aria-label="Режим">
     <button data-tab="dos">Doom / DOS</button><button data-tab="game">Сектор 7</button><button data-tab="nes">NES</button>
-    <button data-tab="bench"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 14V9M8 14V5M14 14V1"/></svg><span>Тест графики</span></button>
   </nav>
   <small id="status"></small>
 </header>
 <main>
-<section id="game">
+<section id="hub">
+  <div class="catalog">
+    <strong><img width="34" height="34" src="icon@2x.png" alt="">R7 <span>HUB</span></strong>
+    <h2>Инструменты</h2>
+    <div id="tools"></div>
+    <p id="busy" hidden>Чтобы сменить инструмент, завершите игру в R7 Arcade.</p>
+  </div>
+</section>
+<section id="game" hidden>
   <canvas id="scene" width="640" height="360" tabindex="0" aria-label="Игровая арена"></canvas>
   <div id="hud" hidden>
     <b>✚ <span id="health">100</span></b>
@@ -70,11 +84,9 @@
   </div>
   <p>Выделите ячейку и нажмите «Переместить». Щелчок по экрану возвращает управление игре.</p>
   <button id="move" class="primary">Переместить</button>
-  <button id="panel">Вернуть в панель</button>
   <button id="end"></button>
 </aside>
 </main>
-<button id="showOnSheet" hidden>На лист</button>
 <div id="sheetWarning" hidden>Экран листа недоступен. Игра остаётся в панели.</div>
 <footer id="tips"></footer>
 <script src="sector.js"></script>
@@ -84,6 +96,9 @@
 <script src="zip.js"></script>
 <script src="shareware.js"></script>
 <script src="sheet.js"></script>
+<script src="layout.js"></script>
+<script src="hub.js"></script>
 <script src="app.js"></script>
+<script src="catalog.js"></script>
 </body>
 </html>

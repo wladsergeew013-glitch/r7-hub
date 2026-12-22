@@ -10,14 +10,17 @@ async function check(){
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())});
     page.setDefaultTimeout(8000);
-    await page.goto(pathToFileURL('dist/arcade/index.html').href);
+    await page.goto(pathToFileURL('dist/hub/index.html').href);
     const click=selector=>page.locator(selector).click();
     const tab=name=>click('[data-tab='+name+']');
     const attach=(name,buffer)=>page.setInputFiles('#files',{name,buffer,mimeType:'application/octet-stream'});
-    const config=require('../dist/arcade/config.json').variations[0];
+    const config=require('../dist/hub/config.json').variations[0];
     assert.equal(config.isInsideMode,true);
     assert.equal(config.isModal,false);
     await page.setViewportSize({width:259,height:520});
+    assert.equal(require('../dist/hub/config.json').name,'R7 Hub');
+    assert.equal(await page.locator('#layout').isVisible(),false);
+    await click('[data-tool=arcade]');
     await page.waitForSelector('[data-tab=dos][aria-pressed=true]');
     assert.equal(await page.evaluate(()=>document.querySelector('nav').scrollWidth<=innerWidth),true);
     await attach('doom19s.zip',Buffer.alloc(64));
@@ -83,7 +86,8 @@ async function check(){
     await page.keyboard.press('Enter',{delay:120});
     await frame.waitForFunction(channel,1);
     await click('#stop');
-    await tab('bench');
+    await click('#home');
+    await click('[data-tool=bench]');
     for(const value of ['cpu','gpu']) {
       if(value==='gpu'&&await page.locator('#backend option').last().isDisabled())continue;
       await page.selectOption('#backend',value);
@@ -91,6 +95,8 @@ async function check(){
       await page.waitForSelector('#rows td');
       await click('#test');
     }
+    await click('#home');
+    await click('[data-tool=arcade]');
     await tab('game');
     await click('#play');
     await page.waitForFunction(()=>playing);

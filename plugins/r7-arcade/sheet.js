@@ -27,7 +27,7 @@ function cellName(col, row) {
 
 function createSheetScreen(owner, ui) {
   let anchor, output, ctx, animation, source, controls;
-  let previousRect = '', size = 640, disabled = false, inPanel = false;
+  let previousRect = '', size = 640, enabled = true;
 
   function remove() {
     owner.cancelAnimationFrame(animation);
@@ -38,11 +38,11 @@ function createSheetScreen(owner, ui) {
     output = ctx = anchor = null;
     previousRect = '';
     ui.dock.hidden = true;
-    ui.show.hidden = !source || disabled;
+    screen.onChange?.();
   }
 
   function fallback() {
-    disabled = true;
+    enabled = false;
     remove();
     ui.warning.hidden = false;
   }
@@ -132,9 +132,9 @@ function createSheetScreen(owner, ui) {
       };
       grid.parentElement.appendChild(output);
       ui.address.textContent = cellName(col,row);
-      ui.show.hidden = true;
+      ui.warning.hidden = true;
       ui.dock.hidden = false;
-      inPanel = false;
+      screen.onChange?.();
       tick();
       focus();
     } catch {fallback()}
@@ -154,14 +154,20 @@ function createSheetScreen(owner, ui) {
     }
     source = frame;
     controls = actions;
-    disabled = false;
+
     ui.end.textContent = actions.endLabel;
-    if (inPanel) ui.show.hidden = false;
-    else place();
+    if (enabled) place();
   }
 
-  ui.show.onclick = ui.move.onclick = place;
-  ui.panel.onclick = () => {inPanel = true;remove();focus()};
+  function setEnabled(value) {
+    enabled = value;
+    if (!source) return;
+    if (enabled && !output) return place();
+    if (!enabled && output) remove();
+    focus();
+  }
+
+  ui.move.onclick = place;
   ui.end.onclick = () => controls.end();
   for (const button of ui.sizes) {
     button.onclick = () => {
@@ -172,5 +178,6 @@ function createSheetScreen(owner, ui) {
   }
   owner.addEventListener('pagehide',stop);
   owner.addEventListener('unload',stop);
-  return {start, stop, attached:()=>!!output};
+  const screen = {start, stop, setEnabled, attached:()=>!!output};
+  return screen;
 }

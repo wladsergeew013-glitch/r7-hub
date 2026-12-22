@@ -1,10 +1,10 @@
 {
-  "name": "R7 Arcade",
+  "name": "R7 Hub",
   "guid": "asc.{85634251-856F-4930-924B-B5CE82597D01}",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "baseUrl": "",
   "variations": [{
-    "description": "Doom / DOS, Сектор 7, NES и тест графики",
+    "description": "R7 Arcade и тест графики",
     "url": "index.html",
     "icons": ["icon.png", "icon@2x.png"],
     "isViewer": true,
