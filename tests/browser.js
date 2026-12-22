@@ -98,7 +98,6 @@ async function run(){
         await child.locator('#rows td').first().waitFor();
       } else await child.locator('body').waitFor();
       await click('#close');
-      await click('#confirm');
       await page.waitForSelector('#catalog');
       console.log('OK: '+id);
     }

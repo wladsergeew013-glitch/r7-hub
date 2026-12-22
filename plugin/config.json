@@ -1,7 +1,7 @@
 {
   "name": "R7 Hub",
   "guid": "asc.{85634251-856F-4930-924B-B5CE82597D01}",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "baseUrl": "",
   "variations": [
     {

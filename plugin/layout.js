@@ -94,7 +94,49 @@ function desktopPanel(owner) {
       if (mode === 'window' || mode === 'folded') host.document.head.append(style);
       if (changed || style.isConnected) resize();
     }
+    // Use the existing title bar, preserving native close when in the catalog.
+    let detach;
+    function caption(name, onClose, onFold, onMode, floating) {
+      detach?.();
+      detach=null;
+      const title=header.querySelector('label');
+      const close=header.querySelector('#id-plugin-close');
+      if (!name || !title || !close) return false;
+      const old=title.textContent, oldStyle=title.getAttribute('style');
+      const group=host.document.createElement('span');
+      group.style.cssText='position:absolute;right:32px;top:50%;transform:translateY(-50%);display:flex;gap:2px';
+      function button(text, label, action) {
+        const b=host.document.createElement('button');
+        b.type='button';
+        b.title=label;
+        b.setAttribute('aria-label',label);
+        b.textContent=text;
+        b.style.cssText='background:transparent;color:inherit;cursor:pointer;font:17px/22px Arial;width:24px;padding:0;border:0;border-radius:4px';
+        b.onclick=action;
+        group.append(b);
+      }
+      if (onMode) button(floating?'◧':'□',floating?'В панель':'В окно',onMode);
+      button('−','Свернуть',onFold);
+      header.append(group);
+      title.textContent=name;
+      title.style.cssText+=';max-width:calc(100% - 104px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      function back(event) {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        onClose();
+      }
+      close.addEventListener('click',back,true);
+      detach=()=>{
+        close.removeEventListener('click',back,true);
+        group.remove();
+        if(title.textContent===name) title.textContent=old;
+        if(oldStyle===null) title.removeAttribute('style');
+        else title.setAttribute('style',oldStyle);
+      };
+      return true;
+    }
     function cleanup() {
+      caption();
       if (style.isConnected) {
         reset();
         resize();
@@ -102,6 +144,6 @@ function desktopPanel(owner) {
     }
     owner.addEventListener('pagehide',cleanup);
     owner.addEventListener('unload',cleanup);
-    return {apply};
+    return {apply,caption};
   } catch {return null}
 }

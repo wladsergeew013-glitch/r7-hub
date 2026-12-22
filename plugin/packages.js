@@ -29,7 +29,7 @@ async function readPackage(bytes) {
       requireValue(offset===data.length);
       return new TextDecoder('utf-8',{fatal:true}).decode(data);
     }
-    const {id, api, access, description} = JSON.parse(await read('hub.json'));
+    const {id, api, access, description, layout} = JSON.parse(await read('hub.json'));
     const {name, guid, version, variations} = JSON.parse(await read('config.json'));
     requireValue(api===1 && ['isolated','editor'].includes(access),'Эта версия формата не поддерживается.');
     requireValue(typeof id==='string' && /^[a-z][a-z0-9-]{1,63}$/.test(id) && id!=='r7-hub');
@@ -41,7 +41,7 @@ async function readPackage(bytes) {
     requireValue(variations?.[0]?.url==='index.html');
     const html = await read('index.html',24*MiB);
     requireValue(/<!doctype html>/i.test(html));
-    return {html, meta:{id,name,guid:guid.toUpperCase(),version,access,description}};
+    return {html, meta:{id,name,guid:guid.toUpperCase(),version,access,description,ownLayout:access==='editor' && layout!=='host'}};
   } finally {await reader.close()}
 }
 

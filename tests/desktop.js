@@ -59,17 +59,31 @@ module.exports = async function checkSheet(browser,fixture,arcade) {
   assert.equal(await width(),40);
   await click('float');
   const select = file=>plugin.locator('#file').setInputFiles(file);
+  // The actual desktop header replaces the fallback toolbar.
+  const title=page.locator('#current-plugin-header');
+  await title.evaluate(header=>{
+    header.innerHTML='<label>R7 Hub</label><button id="id-plugin-close">×</button>';
+  });
+  const control=name=>title.getByRole('button',{name,exact:true}).click();
+  const close=()=>page.locator('#id-plugin-close').click();
   await select(await fixture('demo'));
   await click('confirm');
   await plugin.locator('.open').click();
   const demo = plugin.frameLocator('iframe');
   await demo.locator('button').click();
-  await click('foldApp');
+  assert.equal(await title.locator('label').textContent(),'demo');
+  assert.equal(await plugin.locator('#bar').isVisible(),false);
+  await control('В окно');
+  await control('Свернуть');
   assert.equal(await width(),40);
   await click('restore');
   await demo.getByText('42').waitFor();
-  await click('close');
-  await click('confirm');
+  await control('В панель');
+  await close();
+  assert.equal(await title.locator('label').textContent(),'R7 Hub');
+  assert.equal(await plugin.locator('#shade').isVisible(),false);
+  assert.equal(await plugin.locator('#catalog').isVisible(),true);
+  assert.equal(await plugin.locator('iframe').count(),0);
   if (arcade) {
     await select(arcade);
     await click('confirm');
@@ -82,22 +96,18 @@ module.exports = async function checkSheet(browser,fixture,arcade) {
     assert.equal(await width(),40);
     await sheet.waitFor();
     await demo.locator('#fold').click();
-    await click('foldApp');
+    await control('Свернуть');
     assert.equal(await width(),40);
     await sheet.waitFor({state:'hidden'});
     await click('restore');
     await sheet.waitFor();
     assert.equal(await width(),300);
     await demo.locator('#float').click();
-    await click('foldApp');
+    await control('Свернуть');
     await click('restore');
     await demo.locator('#float[aria-pressed=true]').waitFor();
-    await click('back');
-    assert.equal(await width(),300);
-    await plugin.locator('[data-id=r7-arcade] .open').click();
-    await demo.locator('#float[aria-pressed=true]').waitFor();
-    await click('close');
-    await click('confirm');
+    await close();
+    await plugin.locator('#catalog').waitFor();
     assert.equal(await width(),300);
   }
   assert.deepEqual(errors,[]);

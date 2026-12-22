@@ -40,6 +40,10 @@ async function task(fn) {
   finally {pending=false}
 }
 
+function showToolTitle() {
+  $('bar').hidden=!!panel?.caption(active.name, shutdown, fold,
+    active.ownLayout ? null : toggleMode, floating);
+}
 function resize() {
   $('float').hidden=$('foldHub').hidden=$('foldApp').hidden=!panel;
   $('float').textContent=floating?'Панель':'Окно';
@@ -52,16 +56,20 @@ function fold() {
   if (!$('workspace').hidden) hook('suspend');
   document.body.classList.add('collapsed');
   panel.apply('folded');
+  $('restore').querySelector('b').textContent=$('workspace').hidden?'R7 HUB':active.name;
   $('restore').hidden=false;
   $('restore').focus({preventScroll:true});
 }
 function restore() {
   $('restore').hidden=true;
   document.body.classList.remove('collapsed');
-  if (!$('workspace').hidden && active?.access==='editor') {
+  if (!$('workspace').hidden && active?.ownLayout) {
     panel.apply('panel');
     hook('resume');
-  } else resize();
+  } else {
+    resize();
+    if (!$('workspace').hidden) hook('resume');
+  }
   if (!$('workspace').hidden) active.frame.focus();
   else $('foldHub').focus({preventScroll:true});
 }
@@ -164,7 +172,7 @@ async function install(file) {
     requireValue(change>=0 && next[change]>prev[change],'Уже установлена эта или более новая версия.');
   }
   const action=old?'Обновить':'Установить';
-  const warning=access==='editor'?'Полный доступ к редактору и открытой книге. Устанавливайте только пакеты из доверенного источника.':
+  const warning=access==='editor'?'Полный доступ к редактору и документу. Устанавливайте только пакеты из доверенного источника.':
     'Изолированный запуск без прямого доступа к редактору. Проверьте источник файла.';
   const info=name+' · '+(old?old.version+' → ':'')+version+'\n'+description+'\n'+id;
   if (!await ask(action+' плагин?',info,action,warning)) return;
@@ -183,7 +191,7 @@ function home() {
   hook('suspend');
   $('workspace').hidden=true;
   $('catalog').hidden=false;
-  $('bar').hidden=false;
+  panel?.caption();
   resize();
   render();
 }
@@ -215,29 +223,32 @@ async function launch(item) {
   }
   $('catalog').hidden=true;
   $('workspace').hidden=false;
-  $('bar').hidden=false;
+  showToolTitle();
   $('activeTitle').textContent=active.name;
   $('foldApp').textContent=item.access==='editor'?'Свернуть всё':'Свернуть';
-  if (item.access==='editor') panel?.apply('panel');
+  if (active.ownLayout) panel?.apply('panel');
   if (resume) hook('resume');
   else $('stage').append(active.frame);
   active.frame.focus();
 }
 window.addEventListener('message',e=>{
   if (active?.access==='editor' && e.source===active.frame.contentWindow && typeof e.data?.r7Fold==='boolean') {
-    $('bar').hidden=e.data.r7Fold;
+    if (e.data.r7Fold) $('bar').hidden=true;
+    else if (!$('workspace').hidden) showToolTitle();
   }
 });
 $('file').onchange=e=>{const file=e.target.files[0];if(file)task(()=>install(file))};
 $('add').onclick=()=>{if(!pending) choose()};
 $('manage').onclick=()=>{if(!pending){managing=!managing;report();render()}};
 $('back').onclick=()=>task(home);
-$('close').onclick=()=>task(async()=>{if(await allowChange(active.id))shutdown()});
-$('float').onclick=()=>{
+$('close').onclick=shutdown;
+function toggleMode() {
   floating=!floating;
   try {localStorage.setItem('r7-hub.window',String(floating))} catch {}
   resize();
-};
+  if (!$('workspace').hidden) showToolTitle();
+}
+$('float').onclick=toggleMode;
 window.addEventListener('keydown',e=>{if(e.key==='Escape' && !$('shade').hidden) $('cancel').click()});
 if (window.Asc?.plugin) {
   Asc.plugin.init=()=>window.focus();
