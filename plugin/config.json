@@ -1,7 +1,7 @@
 {
   "name": "R7 Arcade",
   "guid": "asc.{85634251-856F-4930-924B-B5CE82597D01}",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "baseUrl": "",
   "variations": [{
     "description": "Doom / DOS, Сектор 7, NES и тест графики",

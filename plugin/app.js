@@ -2,6 +2,20 @@
 const $=id=>document.getElementById(id);
 const keys=new Set(), canvas=$('scene'), draw=Sector.renderer(canvas,640,360);
 let mode,lab,game=Sector.fresh(),playing=false,previous,raf,context,dispose,session=0;
+const sheet=createSheetScreen(window,{
+  dock:$('dock'),address:$('address'),show:$('showOnSheet'),warning:$('sheetWarning'),
+  move:$('move'),panel:$('panel'),end:$('end'),sizes:document.querySelectorAll('#sizes button')
+});
+function project(screen,actions) {
+  $('dockTitle').textContent={dos:'DOSBox',nes:'NES',game:'Сектор 7'}[mode];
+  sheet.start(screen,actions);
+}
+function projectEmulator(screen) {
+  project(screen,{
+    focus:()=>{screen.ownerDocument.defaultView.focus();screen.focus()},
+    endLabel:'Завершить игру',end:()=>stopEmulator()
+  });
+}
 const hints={
   game:[['WASD','Движение'],['← →','Поворот'],['Пробел','Огонь'],['M','Карта'],['P','Пауза']],
   dos:[['↑ ↓ ← →','Движение'],['Ctrl','Огонь'],['Пробел','Действие'],['Esc','Меню']],
@@ -22,6 +36,8 @@ function sound(from,to,length) {
 function pause(outcome='Пауза') {
   if(!playing)return;
   playing=false;
+  if(outcome==='Пауза' && sheet.attached()) $('end').textContent='Продолжить';
+  else sheet.stop();
   cancelAnimationFrame(raf);
   keys.clear();
   $('intro').hidden=false;
@@ -33,6 +49,7 @@ function pause(outcome='Пауза') {
   $('status').textContent='640×360';
 }
 function start() {
+  if(playing)return;
   if(!game.hp || !game.bots.length)game=Sector.fresh();
   if(!context && window.AudioContext)context=new AudioContext();
   if(context)context.resume();
@@ -40,6 +57,35 @@ function start() {
   $('intro').hidden=true;
   $('hud').hidden=false;
   canvas.focus();
+  if(sheet.attached()) $('end').textContent='Пауза';
+  else project(canvas,{
+    focus:()=>{window.focus();canvas.focus()},
+    endLabel:'Пауза',end:()=>playing?pause():start(),
+    fire:on=>{
+      if(!playing && on)start();
+      else if(on)keys.add('Space');
+      else keys.delete('Space');
+    },
+    turn:dx=>{if(playing)game.a+=dx*.004},
+    hud:ctx=>{
+      ctx.fillStyle='#08101cde';
+      ctx.fillRect(8,8,183,28);
+      ctx.font='bold 15px monospace';
+      ctx.fillStyle='#c1fc51';
+      ctx.fillText('✚ '+game.hp,16,27);
+      ctx.fillStyle='white';
+      ctx.fillText('ДРОНЫ '+(7-game.bots.length)+'/7',90,27);
+      if(!playing){
+        ctx.fillStyle='#06101aca';
+        ctx.fillRect(0,0,640,360);
+        ctx.fillStyle='white';
+        ctx.font='bold 30px Arial';
+        ctx.fillText('Пауза',272,172);
+        ctx.font='16px Arial';
+        ctx.fillText('Щёлкните для продолжения',218,202);
+      }
+    }
+  });
   let stamp=previous=performance.now(),frames=0;
   function tick(now){
     const dt=Math.max(0,Math.min(.05,(now-previous)/1000));
@@ -74,6 +120,7 @@ canvas.onpointerdown=e=>{if(playing&&e.button===0)keys.add('Space')};
 window.addEventListener('pointerup',()=>keys.delete('Space'));
 canvas.onpointermove=e=>{if(playing&&e.pointerType==='mouse')game.a+=e.movementX*.004};
 function stopEmulator(error='') {
+  sheet.stop();
   session++;
   if(dispose)dispose();
   dispose=null;
@@ -93,7 +140,12 @@ function runDOS(game) {
     if(e.source!==frame.contentWindow||!e.data)return;
     switch(e.data.arcade){
       case 'ready':frame.contentWindow.postMessage({game},'*');break;
-      case 'started':clearTimeout(timer);frame.focus();$('status').textContent='DOSBox';break;
+      case 'started':
+        clearTimeout(timer);
+        frame.focus();
+        $('status').textContent='DOSBox';
+        projectEmulator(frame.contentDocument?.querySelector('canvas'));
+        break;
       case 'error':stopEmulator('Не удалось запустить DOSBox. Проверьте файлы и поддержку WebAssembly.');break;
       case 'exit':stopEmulator();break;
     }
@@ -117,7 +169,9 @@ async function loadFiles(selected) {
         throw Error('Выберите картридж .nes с заголовком iNES.');
       const screen=document.createElement('canvas');
       $('screen').append(screen);
+      screen.tabIndex=0;
       dispose=startNES(screen,data);
+      projectEmulator(screen);
       $('status').textContent='JSNES';
     } else {
       if(files.length===1 && files[0][0].endsWith('.ZIP')) {

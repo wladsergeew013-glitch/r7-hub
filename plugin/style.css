@@ -112,3 +112,18 @@ body .primary{color:#101714!important}
   small{min-width:0}
   .primary{padding:12px 9px;font-size:13px}
 }
+
+#dock{position:absolute;inset:0;overflow:auto;background:linear-gradient(160deg,#192532,#0c1018 70%);padding:20px 6%;z-index:2}
+#dock h2{font-size:clamp(22px,8vw,32px);letter-spacing:-.04em;margin-bottom:16px}
+#dock .anchor{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#cbd6e1}
+#address{font:bold 14px monospace;color:var(--green)}
+#sizes{display:flex;gap:4px;margin:12px 0}
+#sizes button{flex:1;padding:8px 0;background:#293543}
+#sizes button[aria-pressed=true]{background:#c1fc51;color:#101714}
+#dock p{font-size:13px;color:#bcc9d6;line-height:1.45;margin:10px 0 16px}
+#dock>button{width:100%;margin-bottom:10px;padding-block:10px}
+#move:before{display:none}
+#end{background:transparent;border:1px solid #495569}
+#end:hover{background:#353d4c}
+#showOnSheet{margin:5px 12px;color:var(--green)}
+#sheetWarning{padding:5px;font-size:12px;color:#ffd9ae}

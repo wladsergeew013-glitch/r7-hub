@@ -96,6 +96,7 @@ async function check(){
     await page.waitForFunction(()=>playing);
     assert.deepEqual(errors,[]);
     console.log('OK: arena, controls, pause, NES, DOS VGA + keyboard, benchmarks, offline');
+    await require('./sheet')(browser);
   } finally {await browser.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1});

@@ -59,7 +59,23 @@
   </div>
   <div id="preview"></div>
 </section>
+<aside id="dock" hidden>
+  <div class="tag">ЭКРАН НА ЛИСТЕ</div>
+  <h2 id="dockTitle"></h2>
+  <div class="anchor">Верхний левый угол <b id="address"></b></div>
+  <div id="sizes" role="group" aria-label="Ширина экрана при масштабе 100%">
+    <button data-width="320" aria-pressed="false">320</button>
+    <button data-width="480" aria-pressed="false">480</button>
+    <button data-width="640" aria-pressed="true">640</button>
+  </div>
+  <p>Выделите ячейку и нажмите «Переместить». Щелчок по экрану возвращает управление игре.</p>
+  <button id="move" class="primary">Переместить</button>
+  <button id="panel">Вернуть в панель</button>
+  <button id="end"></button>
+</aside>
 </main>
+<button id="showOnSheet" hidden>На лист</button>
+<div id="sheetWarning" hidden>Экран листа недоступен. Игра остаётся в панели.</div>
 <footer id="tips"></footer>
 <script src="sector.js"></script>
 <script src="bench.js"></script>
@@ -67,6 +83,7 @@
 <script src="nes.js"></script>
 <script src="zip.js"></script>
 <script src="shareware.js"></script>
+<script src="sheet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
